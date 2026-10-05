@@ -1,0 +1,62 @@
+{
+  "campagne": "test-01",
+  "attaquant": "172.20.0.5",
+  "attaques": [
+    {
+      "id": "ATK-1",
+      "scenario": "scan_ports",
+      "debut": "2026-10-05T10:00:00",
+      "cible": "172.20.0.10"
+    },
+    {
+      "id": "ATK-2",
+      "scenario": "brute_force_ssh",
+      "debut": "2026-10-05T10:05:00",
+      "cible": "172.20.0.11"
+    },
+    {
+      "id": "ATK-3",
+      "scenario": "exfiltration",
+      "debut": "2026-10-05T10:10:00",
+      "cible": "172.20.0.12"
+    }
+  ],
+  "alertes": [
+    {
+      "id": "AL-1",
+      "outil": "suricata",
+      "horodatage": "2026-10-05T10:00:04",
+      "ip_source": "172.20.0.5",
+      "ip_destination": "172.20.0.10",
+      "signature": "Scan de ports detecte",
+      "severite": 2
+    },
+    {
+      "id": "AL-2",
+      "outil": "zeek",
+      "horodatage": "2026-10-05T10:00:09",
+      "ip_source": "172.20.0.5",
+      "ip_destination": "172.20.0.10",
+      "signature": "Port scan",
+      "severite": 2
+    },
+    {
+      "id": "AL-3",
+      "outil": "suricata",
+      "horodatage": "2026-10-05T10:05:12",
+      "ip_source": "172.20.0.5",
+      "ip_destination": "172.20.0.11",
+      "signature": "Tentatives SSH repetees",
+      "severite": 1
+    },
+    {
+      "id": "AL-4",
+      "outil": "suricata",
+      "horodatage": "2026-10-05T10:20:00",
+      "ip_source": "172.20.0.30",
+      "ip_destination": "172.20.0.31",
+      "signature": "Requete DNS inhabituelle",
+      "severite": 3
+    }
+  ]
+}
