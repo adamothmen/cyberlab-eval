@@ -1,0 +1,25 @@
+# Labo CyberLab-Eval — réseau isolé + cible DVWA + attaquant
+services:
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: dvwa
+    networks:
+      - labnet
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+
+  attaquant:
+    build: ./attaquant
+    container_name: attaquant
+    networks:
+      - labnet
+    restart: unless-stopped
+
+networks:
+  labnet:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
