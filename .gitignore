@@ -1,0 +1,19 @@
+# Données produites par le labo (lourdes, régénérables)
+logs/
+data/
+*.pcap
+*.pcapng
+*.log
+
+# Secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Divers
+.vscode/
+*.swp
