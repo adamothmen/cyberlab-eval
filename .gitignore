@@ -1,5 +1,6 @@
 # Données produites par le labo (lourdes, régénérables)
-logs/
+logs/*
+!logs/.gitkeep
 data/
 *.pcap
 *.pcapng

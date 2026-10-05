@@ -21,8 +21,14 @@ Projet universitaire (ISET'Com, spécialité SR), binôme, 3 mois, soutenance fi
   Le binôme fait l'évaluation et le dashboard sur un autre PC.
 
 ## Structure
-- `docs/` : documentation et journal de bord (`docs/journal.md`).
-- Les autres dossiers seront ajoutés au fur et à mesure (approche incrémentale).
+- `infra/` : Docker Compose, réseaux, configs Suricata/Zeek/Wazuh (poste ASUS).
+- `attaques/` : scripts des scénarios d'attaque (poste ASUS).
+- `logs/` : logs et alertes produits par le labo (jamais dans Git).
+- `backend/moteur/`, `backend/api/`, `backend/base/` : évaluation, API, base de données (binôme).
+- `dashboard/` : interface web (binôme). `rapports/` : rapports générés (binôme).
+- `donnees_test/` : petits exemples de données pour tester sans le labo complet.
+- `docs/` : documentation, `docs/captures/` (captures d'écran), `docs/schemas/` (schémas).
+- Sur ce poste (ASUS), ne modifie PAS `backend/`, `dashboard/` ni `rapports/` sans demander.
 
 ## RÈGLES DE SÉCURITÉ (obligatoires)
 - Toutes les attaques visent UNIQUEMENT des conteneurs du labo, sur des réseaux Docker du projet.
@@ -38,5 +44,5 @@ Projet universitaire (ISET'Com, spécialité SR), binôme, 3 mois, soutenance fi
 - Ne supprime jamais de fichiers, conteneurs, volumes ou images sans demander.
 - Pas de `sudo` sans expliquer pourquoi et demander.
 - Ne fais pas de commit Git toi-même : propose le message, nous faisons le commit.
-- Après une étape importante, propose une entrée courte pour `docs/journal.md`
-  (décision, problème, solution, résultat).
+- Après une étape importante, propose une entrée courte pour le journal de bord
+  (décision, problème, solution, résultat). Nous la copierons nous-mêmes.
