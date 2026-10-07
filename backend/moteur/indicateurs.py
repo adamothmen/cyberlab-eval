@@ -1,7 +1,7 @@
 """Moteur d'evaluation - etape 2 : taux de detection et MTTD."""
-import json
 
-from backend.moteur.correlation import FICHIER_DONNEES, correler, lire_heure  # NOUVEAU : lire_heure
+
+from backend.moteur.correlation import CAMPAGNES, charger_campagne, correler, lire_heure
 
 OUTILS = ["suricata", "zeek", "wazuh"]
 
@@ -28,13 +28,13 @@ def taux_detection(donnees, outil=None):
 def attaques_non_detectees(donnees):
     """Liste des attaques qui n'ont declenche aucune alerte."""
     detectees = attaques_detectees(donnees)
-    return [a["id"] for a in donnees["attaques"] if a["id"] not in detectees]
+    return [a["id_attaque"] for a in donnees["attaques"] if a["id_attaque"] not in detectees]
 
 
 # NOUVEAU
 def delais_detection(donnees, outil=None):
     """Pour chaque attaque detectee : secondes entre son debut et sa PREMIERE alerte."""
-    debuts = {a["id"]: lire_heure(a["debut"]) for a in donnees["attaques"]}
+    debuts = {a["id_attaque"]: lire_heure(a["debut"]) for a in donnees["attaques"]}
     delais = {}
     for r in correler(donnees):
         if r["attaque"] is None:
@@ -96,28 +96,25 @@ def calculer_indicateurs(donnees):
 
 
 if __name__ == "__main__":
-    with open(FICHIER_DONNEES, encoding="utf-8") as f:
-        donnees = json.load(f)
+    for nom in CAMPAGNES:
+        donnees = charger_campagne(nom)
+        print(f"========== Campagne : {nom} ==========")
+        print(f"Taux de detection global : {taux_detection(donnees)} %")
+        for outil in OUTILS:
+            print(f"  - {outil} : {taux_detection(donnees, outil)} %")
+        print(f"Attaques non detectees : {attaques_non_detectees(donnees)}")
 
-    print(f"Taux de detection global : {taux_detection(donnees)} %")
-    for outil in OUTILS:
-        print(f"  - {outil} : {taux_detection(donnees, outil)} %")
-    print(f"Attaques non detectees : {attaques_non_detectees(donnees)}")
+        print(f"\nDelais par attaque : {delais_detection(donnees)}")
+        print(f"MTTD global : {mttd(donnees)} s")
+        for outil in OUTILS:
+            valeur = mttd(donnees, outil)
+            texte = f"{valeur} s" if valeur is not None else "non calculable (aucune detection)"
+            print(f"  - {outil} : {texte}")
 
-    # NOUVEAU
-    print(f"\nDelais par attaque : {delais_detection(donnees)}")
-    valeur = mttd(donnees)
-    print(f"MTTD global : {valeur} s")
-    for outil in OUTILS:
-        valeur = mttd(donnees, outil)
-        texte = f"{valeur} s" if valeur is not None else "non calculable (aucune detection)"
-        print(f"  - {outil} : {texte}")
-
-
-
-    print(f"\nFaux positifs : {faux_positifs(donnees)}")
-    print(f"Taux de faux positifs global : {taux_faux_positifs(donnees)} %")
-    for outil in OUTILS:
-        valeur = taux_faux_positifs(donnees, outil)
-        texte = f"{valeur} %" if valeur is not None else "non calculable (aucune alerte)"
-        print(f"  - {outil} : {texte}")
+        print(f"\nFaux positifs : {faux_positifs(donnees)}")
+        print(f"Taux de faux positifs global : {taux_faux_positifs(donnees)} %")
+        for outil in OUTILS:
+            valeur = taux_faux_positifs(donnees, outil)
+            texte = f"{valeur} %" if valeur is not None else "non calculable (aucune alerte)"
+            print(f"  - {outil} : {texte}")
+        print()

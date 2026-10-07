@@ -1,34 +1,28 @@
-"""API CyberLab-Eval - squelette (version 0.1, donnees de test)."""
-import json
-from pathlib import Path
-
+"""API CyberLab-Eval (version 0.3 : lit le format officiel attaques.json + alertes.json)."""
 from fastapi import FastAPI
-
 from fastapi.staticfiles import StaticFiles
 
+from backend.moteur.correlation import RACINE, charger_campagne
 from backend.moteur.indicateurs import calculer_indicateurs
 
-# Chemin vers le fichier de fausses donnees
-RACINE = Path(__file__).resolve().parents[2]
-FICHIER_DONNEES = RACINE / "donnees_test" / "campagne_test.json"
+# Campagne affichee par l'API (pour l'instant : nos donnees de test)
+CAMPAGNE = "test"
 
-# Creation de l'application
-app = FastAPI(title="CyberLab-Eval API", version="0.2")
+app = FastAPI(title="CyberLab-Eval API", version="0.3")
 
 # Le dashboard (fichiers HTML/CSS/JS) est servi par l'API a l'adresse /dashboard/
 app.mount("/dashboard", StaticFiles(directory=RACINE / "dashboard", html=True), name="dashboard")
 
 
 def charger_donnees():
-    """Lit le fichier JSON et le renvoie sous forme de dictionnaire Python."""
-    with open(FICHIER_DONNEES, encoding="utf-8") as f:
-        return json.load(f)
+    """Lit la campagne choisie (attaques + alertes numerotees)."""
+    return charger_campagne(CAMPAGNE)
 
 
 @app.get("/")
 def accueil():
     """Verifie que l'API est en marche."""
-    return {"message": "API CyberLab-Eval en marche", "version": "0.2"}
+    return {"message": "API CyberLab-Eval en marche", "version": "0.3"}
 
 
 @app.get("/attaques")

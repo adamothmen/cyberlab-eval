@@ -1,25 +1,49 @@
 """Moteur d'evaluation - etape 1 : correlation des alertes avec les attaques."""
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-FICHIER_DONNEES = RACINE / "donnees_test" / "campagne_test.json"
+DOSSIER_DONNEES = RACINE / "donnees_test"
+
+# Les campagnes disponibles : un nom -> un dossier (attaques.json + alertes.json)
+CAMPAGNES = {
+    "test": DOSSIER_DONNEES / "scenario_test",  # nos donnees de test (cas faux positif + non detectee)
+    "labo": DOSSIER_DONNEES,                    # vraies donnees deposees par la partie A (D-13)
+}
 
 # Une alerte doit arriver au plus tard X secondes apres le debut de l'attaque
 FENETRE_SECONDES = 120
 
 
 def lire_heure(texte):
-    """Transforme '2026-10-05T10:00:04' en objet datetime (pour faire des calculs)."""
-    return datetime.fromisoformat(texte)
+    """Transforme '2026-10-07T13:16:21+0000' en objet datetime (toujours en UTC)."""
+    heure = datetime.fromisoformat(texte)
+    if heure.tzinfo is None:
+        # Heure ecrite sans fuseau : on considere qu'elle est en UTC (decision D-12)
+        heure = heure.replace(tzinfo=timezone.utc)
+    return heure
 
 
-def correspond(alerte, attaque, attaquant):
+def charger_campagne(nom):
+    """Lit attaques.json + alertes.json d'une campagne et numerote les alertes (AL-1, AL-2...)."""
+    dossier = CAMPAGNES[nom]
+    with open(dossier / "attaques.json", encoding="utf-8") as f:
+        attaques = json.load(f)
+    with open(dossier / "alertes.json", encoding="utf-8") as f:
+        alertes = json.load(f)
+
+    for numero, alerte in enumerate(alertes, start=1):
+        alerte["id"] = f"AL-{numero}"
+
+    return {"campagne": nom, "attaques": attaques, "alertes": alertes}
+
+
+def correspond(alerte, attaque):
     """Renvoie True si l'alerte peut etre reliee a cette attaque."""
     # Regle 1 : memes machines (attaquant <-> cible), dans un sens ou dans l'autre
     ips_alerte = {alerte["ip_source"], alerte["ip_destination"]}
-    ips_attaque = {attaquant, attaque["cible"]}
+    ips_attaque = {attaque["ip_source"], attaque["ip_cible"]}
     if ips_alerte != ips_attaque:
         return False
 
@@ -36,8 +60,8 @@ def correler(donnees):
     for alerte in donnees["alertes"]:
         attaque_trouvee = None
         for attaque in donnees["attaques"]:
-            if correspond(alerte, attaque, donnees["attaquant"]):
-                attaque_trouvee = attaque["id"]
+            if correspond(alerte, attaque):
+                attaque_trouvee = attaque["id_attaque"]
                 break
         resultats.append({
             "alerte": alerte["id"],
@@ -49,9 +73,10 @@ def correler(donnees):
 
 
 if __name__ == "__main__":
-    with open(FICHIER_DONNEES, encoding="utf-8") as f:
-        donnees = json.load(f)
-
-    for r in correler(donnees):
-        lien = r["attaque"] or "AUCUNE (faux positif ?)"
-        print(f"{r['alerte']} ({r['outil']}) -> {lien}")
+    for nom in CAMPAGNES:
+        donnees = charger_campagne(nom)
+        print(f"=== Campagne : {donnees['campagne']} ===")
+        for r in correler(donnees):
+            lien = r["attaque"] or "AUCUNE (faux positif ?)"
+            print(f"{r['alerte']} ({r['outil']}) -> {lien}")
+        print()
