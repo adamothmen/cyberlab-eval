@@ -56,6 +56,21 @@ def mttd(donnees, outil=None):
         return None
     return round(sum(delais.values()) / len(delais), 1)
 
+def faux_positifs(donnees, outil=None):
+    """Liste des alertes qui ne sont reliees a aucune attaque."""
+    return [
+        r["alerte"] for r in correler(donnees)
+        if r["attaque"] is None and (outil is None or r["outil"] == outil)
+    ]
+
+
+def taux_faux_positifs(donnees, outil=None):
+    """Pourcentage d'alertes qui sont des faux positifs, ou None si aucune alerte."""
+    alertes = [r for r in correler(donnees) if outil is None or r["outil"] == outil]
+    if not alertes:
+        return None
+    return round(100 * len(faux_positifs(donnees, outil)) / len(alertes), 1)
+
 
 if __name__ == "__main__":
     with open(FICHIER_DONNEES, encoding="utf-8") as f:
@@ -73,4 +88,13 @@ if __name__ == "__main__":
     for outil in OUTILS:
         valeur = mttd(donnees, outil)
         texte = f"{valeur} s" if valeur is not None else "non calculable (aucune detection)"
+        print(f"  - {outil} : {texte}")
+
+
+
+    print(f"\nFaux positifs : {faux_positifs(donnees)}")
+    print(f"Taux de faux positifs global : {taux_faux_positifs(donnees)} %")
+    for outil in OUTILS:
+        valeur = taux_faux_positifs(donnees, outil)
+        texte = f"{valeur} %" if valeur is not None else "non calculable (aucune alerte)"
         print(f"  - {outil} : {texte}")
