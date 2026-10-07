@@ -4,6 +4,8 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from fastapi.staticfiles import StaticFiles
+
 from backend.moteur.indicateurs import calculer_indicateurs
 
 # Chemin vers le fichier de fausses donnees
@@ -12,6 +14,9 @@ FICHIER_DONNEES = RACINE / "donnees_test" / "campagne_test.json"
 
 # Creation de l'application
 app = FastAPI(title="CyberLab-Eval API", version="0.2")
+
+# Le dashboard (fichiers HTML/CSS/JS) est servi par l'API a l'adresse /dashboard/
+app.mount("/dashboard", StaticFiles(directory=RACINE / "dashboard", html=True), name="dashboard")
 
 
 def charger_donnees():

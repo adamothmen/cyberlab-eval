@@ -1,0 +1,55 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+  background: #f4f6f9;
+  color: #1a202c;
+}
+
+header {
+  margin-bottom: 20px;
+}
+
+h1 {
+  margin: 0;
+}
+
+/* Les 4 cartes, cote a cote (ou les unes sous les autres si l'ecran est petit) */
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.carte {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.carte h2 {
+  font-size: 14px;
+  color: #4a5568;
+  margin: 0 0 8px;
+}
+
+.valeur {
+  font-size: 32px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.graphique {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  max-width: 700px;
+}
+
+.erreur {
+  color: #c53030;
+  font-weight: bold;
+}
