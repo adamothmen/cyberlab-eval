@@ -1,7 +1,7 @@
-"""Moteur d'evaluation - etape 2 : taux de detection."""
+"""Moteur d'evaluation - etape 2 : taux de detection et MTTD."""
 import json
 
-from backend.moteur.correlation import FICHIER_DONNEES, correler
+from backend.moteur.correlation import FICHIER_DONNEES, correler, lire_heure  # NOUVEAU : lire_heure
 
 OUTILS = ["suricata", "zeek", "wazuh"]
 
@@ -31,6 +31,32 @@ def attaques_non_detectees(donnees):
     return [a["id"] for a in donnees["attaques"] if a["id"] not in detectees]
 
 
+# NOUVEAU
+def delais_detection(donnees, outil=None):
+    """Pour chaque attaque detectee : secondes entre son debut et sa PREMIERE alerte."""
+    debuts = {a["id"]: lire_heure(a["debut"]) for a in donnees["attaques"]}
+    delais = {}
+    for r in correler(donnees):
+        if r["attaque"] is None:
+            continue
+        if outil is not None and r["outil"] != outil:
+            continue
+        delai = (lire_heure(r["horodatage"]) - debuts[r["attaque"]]).total_seconds()
+        # On garde seulement le plus petit delai (= la premiere alerte)
+        if r["attaque"] not in delais or delai < delais[r["attaque"]]:
+            delais[r["attaque"]] = delai
+    return delais
+
+
+# NOUVEAU
+def mttd(donnees, outil=None):
+    """Temps moyen de detection en secondes, ou None si aucune attaque detectee."""
+    delais = delais_detection(donnees, outil)
+    if not delais:
+        return None
+    return round(sum(delais.values()) / len(delais), 1)
+
+
 if __name__ == "__main__":
     with open(FICHIER_DONNEES, encoding="utf-8") as f:
         donnees = json.load(f)
@@ -39,3 +65,12 @@ if __name__ == "__main__":
     for outil in OUTILS:
         print(f"  - {outil} : {taux_detection(donnees, outil)} %")
     print(f"Attaques non detectees : {attaques_non_detectees(donnees)}")
+
+    # NOUVEAU
+    print(f"\nDelais par attaque : {delais_detection(donnees)}")
+    valeur = mttd(donnees)
+    print(f"MTTD global : {valeur} s")
+    for outil in OUTILS:
+        valeur = mttd(donnees, outil)
+        texte = f"{valeur} s" if valeur is not None else "non calculable (aucune detection)"
+        print(f"  - {outil} : {texte}")

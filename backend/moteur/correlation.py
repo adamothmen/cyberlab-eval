@@ -42,6 +42,7 @@ def correler(donnees):
         resultats.append({
             "alerte": alerte["id"],
             "outil": alerte["outil"],
+            "horodatage": alerte["horodatage"],
             "attaque": attaque_trouvee,
         })
     return resultats
