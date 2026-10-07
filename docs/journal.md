@@ -46,6 +46,7 @@ Projet de 3e année SR — ISET'Com Tunis. Soutenance : fin décembre 2026.
 | D-07 | 05/10/2026 | *(proposition)* Fichiers communs (`.gitignore`, `CLAUDE.md`, `README.md`) : on se prévient avant de les modifier | Éviter un nouveau conflit comme celui du `.gitignore` | Adam |
 
 | D-09 | 05/10/2026 | Format commun des alertes : outil, horodatage, ip_source, ip_destination, signature, severite | Le moteur lit un seul format ; chaque outil sera converti vers ce format (normalisation) | Rahma |
+| D-10 | 07/10/2026 | Pas de MTTR : le projet mesure la détection, pas la réponse | Outils en mode détection seule (pas de blocage) ; ajouter une réponse automatique dépasse le temps et le niveau du projet | Adam + Rahma |
 ---
 
 ## Partie A — Infrastructure & détection (Adam)
