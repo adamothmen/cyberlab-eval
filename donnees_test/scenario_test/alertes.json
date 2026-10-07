@@ -1,0 +1,34 @@
+[
+  {
+    "outil": "suricata",
+    "horodatage": "2026-10-05T10:00:04+0000",
+    "ip_source": "172.20.0.5",
+    "ip_destination": "172.20.0.10",
+    "signature": "Scan de ports detecte",
+    "severite": 2
+  },
+  {
+    "outil": "zeek",
+    "horodatage": "2026-10-05T10:00:09+0000",
+    "ip_source": "172.20.0.5",
+    "ip_destination": "172.20.0.10",
+    "signature": "Port scan",
+    "severite": 2
+  },
+  {
+    "outil": "suricata",
+    "horodatage": "2026-10-05T10:05:12+0000",
+    "ip_source": "172.20.0.5",
+    "ip_destination": "172.20.0.11",
+    "signature": "Tentatives SSH repetees",
+    "severite": 1
+  },
+  {
+    "outil": "suricata",
+    "horodatage": "2026-10-05T10:20:00+0000",
+    "ip_source": "172.20.0.30",
+    "ip_destination": "172.20.0.31",
+    "signature": "Requete DNS inhabituelle",
+    "severite": 3
+  }
+]

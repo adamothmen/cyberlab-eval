@@ -1,0 +1,29 @@
+[
+  {
+    "id_attaque": "ATK-1",
+    "scenario": "scan_ports",
+    "outil": "nmap",
+    "ip_source": "172.20.0.5",
+    "ip_cible": "172.20.0.10",
+    "debut": "2026-10-05T10:00:00Z",
+    "fin": "2026-10-05T10:00:20Z"
+  },
+  {
+    "id_attaque": "ATK-2",
+    "scenario": "brute_force_ssh",
+    "outil": "hydra",
+    "ip_source": "172.20.0.5",
+    "ip_cible": "172.20.0.11",
+    "debut": "2026-10-05T10:05:00Z",
+    "fin": "2026-10-05T10:06:00Z"
+  },
+  {
+    "id_attaque": "ATK-3",
+    "scenario": "exfiltration",
+    "outil": "scp",
+    "ip_source": "172.20.0.5",
+    "ip_cible": "172.20.0.12",
+    "debut": "2026-10-05T10:10:00Z",
+    "fin": "2026-10-05T10:10:30Z"
+  }
+]
