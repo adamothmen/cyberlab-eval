@@ -4,12 +4,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from backend.moteur.indicateurs import calculer_indicateurs
+
 # Chemin vers le fichier de fausses donnees
 RACINE = Path(__file__).resolve().parents[2]
 FICHIER_DONNEES = RACINE / "donnees_test" / "campagne_test.json"
 
 # Creation de l'application
-app = FastAPI(title="CyberLab-Eval API", version="0.1")
+app = FastAPI(title="CyberLab-Eval API", version="0.2")
 
 
 def charger_donnees():
@@ -21,7 +23,7 @@ def charger_donnees():
 @app.get("/")
 def accueil():
     """Verifie que l'API est en marche."""
-    return {"message": "API CyberLab-Eval en marche", "version": "0.1"}
+    return {"message": "API CyberLab-Eval en marche", "version": "0.2"}
 
 
 @app.get("/attaques")
@@ -37,3 +39,9 @@ def liste_alertes(outil: str | None = None):
     if outil:
         alertes = [a for a in alertes if a["outil"] == outil]
     return alertes
+
+
+@app.get("/indicateurs")
+def indicateurs():
+    """Renvoie tous les indicateurs calcules par le moteur d'evaluation."""
+    return calculer_indicateurs(charger_donnees())

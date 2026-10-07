@@ -72,6 +72,29 @@ def taux_faux_positifs(donnees, outil=None):
     return round(100 * len(faux_positifs(donnees, outil)) / len(alertes), 1)
 
 
+def calculer_indicateurs(donnees):
+    """Regroupe tous les indicateurs dans un seul dictionnaire (utilise par l'API et le rapport)."""
+    return {
+        "campagne": donnees.get("campagne"),
+        "nb_attaques": len(donnees["attaques"]),
+        "nb_alertes": len(donnees["alertes"]),
+        "taux_detection": {
+            "global": taux_detection(donnees),
+            "par_outil": {o: taux_detection(donnees, o) for o in OUTILS},
+        },
+        "mttd_secondes": {
+            "global": mttd(donnees),
+            "par_outil": {o: mttd(donnees, o) for o in OUTILS},
+        },
+        "taux_faux_positifs": {
+            "global": taux_faux_positifs(donnees),
+            "par_outil": {o: taux_faux_positifs(donnees, o) for o in OUTILS},
+        },
+        "attaques_non_detectees": attaques_non_detectees(donnees),
+        "faux_positifs": faux_positifs(donnees),
+    }
+
+
 if __name__ == "__main__":
     with open(FICHIER_DONNEES, encoding="utf-8") as f:
         donnees = json.load(f)
