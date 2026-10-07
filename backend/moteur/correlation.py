@@ -58,11 +58,14 @@ def correler(donnees):
     """Associe chaque alerte a une attaque, ou a None si aucune ne correspond."""
     resultats = []
     for alerte in donnees["alertes"]:
+                # Toutes les attaques possibles pour cette alerte (regles 1 et 2)
+        candidates = [a for a in donnees["attaques"] if correspond(alerte, a)]
+
         attaque_trouvee = None
-        for attaque in donnees["attaques"]:
-            if correspond(alerte, attaque):
-                attaque_trouvee = attaque["id_attaque"]
-                break
+        if candidates:
+            # Regle 3 (D-15) : la plus recente deja commencee
+            plus_recente = max(candidates, key=lambda a: lire_heure(a["debut"]))
+            attaque_trouvee = plus_recente["id_attaque"]
         resultats.append({
             "alerte": alerte["id"],
             "outil": alerte["outil"],
