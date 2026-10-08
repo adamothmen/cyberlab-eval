@@ -6,11 +6,21 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER_DONNEES = RACINE / "donnees_test"
 
-# Les campagnes disponibles : un nom -> un dossier (attaques.json + alertes.json)
-CAMPAGNES = {
-    "test": DOSSIER_DONNEES / "scenario_test",  # nos donnees de test (cas faux positif + non detectee)
-    "labo": DOSSIER_DONNEES,                    # vraies donnees deposees par la partie A (D-13)
-}
+DOSSIER_CAMPAGNES = DOSSIER_DONNEES / "campagnes"  # une campagne du labo = un dossier (D-18)
+DOSSIER_TEST = DOSSIER_DONNEES / "scenario_test"      # nos donnees de test (faux positif + non detectee)
+
+
+def lister_campagnes():
+    """Cherche les campagnes disponibles : {nom: dossier}, la plus recente en premier."""
+    campagnes = {}
+    if DOSSIER_CAMPAGNES.is_dir():
+        # sorted(..., reverse=True) : les noms AAAAMMJJ-HHMMSS se trient comme des dates
+        for dossier in sorted(DOSSIER_CAMPAGNES.iterdir(), reverse=True):
+            # Une campagne valide contient les DEUX fichiers
+            if (dossier / "attaques.json").is_file() and (dossier / "alertes.json").is_file():
+                campagnes[dossier.name] = dossier
+    campagnes["test"] = DOSSIER_TEST
+    return campagnes
 
 # Une alerte doit arriver au plus tard X secondes apres le debut de l'attaque
 FENETRE_SECONDES = 120
@@ -27,7 +37,7 @@ def lire_heure(texte):
 
 def charger_campagne(nom):
     """Lit attaques.json + alertes.json d'une campagne et numerote les alertes (AL-1, AL-2...)."""
-    dossier = CAMPAGNES[nom]
+    dossier = lister_campagnes()[nom]
     with open(dossier / "attaques.json", encoding="utf-8") as f:
         attaques = json.load(f)
     with open(dossier / "alertes.json", encoding="utf-8") as f:
@@ -76,7 +86,7 @@ def correler(donnees):
 
 
 if __name__ == "__main__":
-    for nom in CAMPAGNES:
+    for nom in lister_campagnes():
         donnees = charger_campagne(nom)
         print(f"=== Campagne : {donnees['campagne']} ===")
         for r in correler(donnees):

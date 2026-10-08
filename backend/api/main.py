@@ -2,13 +2,13 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from backend.moteur.correlation import CAMPAGNES, RACINE, charger_campagne
+from backend.moteur.correlation import RACINE, charger_campagne, lister_campagnes
 from backend.moteur.indicateurs import calculer_indicateurs
 
 # Campagne utilisee quand on n'en precise pas
 CAMPAGNE_PAR_DEFAUT = "test"
 
-app = FastAPI(title="CyberLab-Eval API", version="0.4")
+app = FastAPI(title="CyberLab-Eval API", version="0.5")
 
 # Le dashboard (fichiers HTML/CSS/JS) est servi par l'API a l'adresse /dashboard/
 app.mount("/dashboard", StaticFiles(directory=RACINE / "dashboard", html=True), name="dashboard")
@@ -16,7 +16,7 @@ app.mount("/dashboard", StaticFiles(directory=RACINE / "dashboard", html=True), 
 
 def charger_donnees(campagne):
     """Lit la campagne demandee, ou renvoie une erreur 404 si elle n'existe pas."""
-    if campagne not in CAMPAGNES:
+    if campagne not in lister_campagnes():
         raise HTTPException(status_code=404, detail=f"Campagne inconnue : {campagne}")
     return charger_campagne(campagne)
 
@@ -24,13 +24,13 @@ def charger_donnees(campagne):
 @app.get("/")
 def accueil():
     """Verifie que l'API est en marche."""
-    return {"message": "API CyberLab-Eval en marche", "version": "0.4"}
+    return {"message": "API CyberLab-Eval en marche", "version": "0.5"}
 
 
 @app.get("/campagnes")
 def liste_campagnes():
     """Renvoie la liste des campagnes disponibles."""
-    return list(CAMPAGNES)
+    return list(lister_campagnes())
 
 
 @app.get("/attaques")

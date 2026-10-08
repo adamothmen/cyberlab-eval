@@ -1,7 +1,7 @@
 """Moteur d'evaluation - etape 2 : taux de detection et MTTD."""
 
 
-from backend.moteur.correlation import CAMPAGNES, charger_campagne, correler, lire_heure
+from backend.moteur.correlation import charger_campagne, correler, lire_heure, lister_campagnes
 
 OUTILS = ["suricata", "zeek", "wazuh"]
 
@@ -96,7 +96,7 @@ def calculer_indicateurs(donnees):
 
 
 if __name__ == "__main__":
-    for nom in CAMPAGNES:
+     for nom in lister_campagnes():
         donnees = charger_campagne(nom)
         print(f"========== Campagne : {nom} ==========")
         print(f"Taux de detection global : {taux_detection(donnees)} %")
