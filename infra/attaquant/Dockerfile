@@ -7,6 +7,7 @@ RUN apt-get update && \
     nmap \
     curl \
     iputils-ping \
+    hydra \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 

@@ -15,6 +15,12 @@ services:
     networks:
       - labnet
     restart: unless-stopped
+  cible-ssh:
+    build: ./cible-ssh
+    container_name: cible-ssh
+    networks:
+      - labnet
+    restart: unless-stopped
 
 networks:
   labnet:

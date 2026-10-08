@@ -24,6 +24,15 @@ sudo truncate -s 0 /var/log/suricata/fast.log
 echo "Anciennes attaques et alertes effacées. Début de la campagne."
 echo ""
 
+# --- Préparer le dossier daté de cette campagne ---
+# On note l'heure (UTC) juste avant la première attaque : elle sert à nommer
+# le dossier, pour garder chaque campagne séparément (plus d'écrasement).
+DATE_CAMPAGNE=$(date -u +"%Y%m%d-%H%M%S")
+DOSSIER_CAMPAGNE="donnees_test/campagnes/$DATE_CAMPAGNE"
+mkdir -p "$DOSSIER_CAMPAGNE"
+echo "Dossier de cette campagne : $DOSSIER_CAMPAGNE"
+echo ""
+
 # --- Lancer les attaques ---
 for i in $(seq 1 "$NB_ATTAQUES"); do
     echo "########## ATTAQUE $i / $NB_ATTAQUES ##########"
@@ -47,10 +56,17 @@ echo ""
 echo "########## EXTRACTION DES ALERTES ##########"
 ./attaques/extraire_alertes.sh
 
+# --- Ranger les fichiers produits dans le dossier daté de la campagne ---
+# Les scripts d'attaque et d'extraction écrivent dans un chemin fixe
+# (donnees_test/). On déplace les résultats ici, à la fin, sans toucher
+# à ces scripts.
+mv "$FICHIER_ATTAQUES" "$DOSSIER_CAMPAGNE/attaques.json"
+mv donnees_test/alertes.json "$DOSSIER_CAMPAGNE/alertes.json"
+
 echo ""
 echo "=================================================="
 echo "   CAMPAGNE TERMINÉE"
 echo "=================================================="
-echo "Attaques : $(jq 'length' "$FICHIER_ATTAQUES")"
-echo "Alertes  : $(jq 'length' donnees_test/alertes.json)"
-echo "Fichiers prêts pour le moteur de Rahma (donnees_test/)."
+echo "Attaques : $(jq 'length' "$DOSSIER_CAMPAGNE/attaques.json")"
+echo "Alertes  : $(jq 'length' "$DOSSIER_CAMPAGNE/alertes.json")"
+echo "Résultats de cette campagne : $DOSSIER_CAMPAGNE"
