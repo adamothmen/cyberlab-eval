@@ -64,3 +64,10 @@ h1 {
   color: #c53030;
   font-weight: bold;
 }
+
+select {
+  font-size: 16px;
+  padding: 4px 8px;
+  margin-left: 6px;
+  border-radius: 4px;
+}

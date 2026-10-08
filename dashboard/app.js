@@ -1,46 +1,77 @@
-// Dashboard CyberLab-Eval - version 0.2
-// 1) demande les indicateurs a l'API  2) remplit les cartes  3) dessine les graphiques
+// Dashboard CyberLab-Eval - version 0.3
+// 1) liste des campagnes  2) indicateurs de la campagne choisie  3) cartes + graphiques
 
 const COULEURS = ["#2b6cb0", "#2f855a", "#c05621"]; // suricata, zeek, wazuh
+
+// Les graphiques deja dessines (pour pouvoir les effacer avant de redessiner)
+let graphiques = [];
 
 function afficher(valeur, unite) {
   // null (pas de donnees) -> tiret ; sinon : valeur + unite
   return valeur === null ? "—" : valeur + " " + unite;
 }
 
-async function chargerIndicateurs() {
+async function chargerCampagnes() {
   try {
-    const reponse = await fetch("/indicateurs");
+    const reponse = await fetch("/campagnes");
+    if (!reponse.ok) {
+      throw new Error("l'API a répondu avec le code " + reponse.status);
+    }
+    const campagnes = await reponse.json();
+
+    const liste = document.getElementById("choix-campagne");
+    for (const nom of campagnes) {
+      const option = document.createElement("option");
+      option.value = nom;
+      option.textContent = nom;
+      liste.appendChild(option);
+    }
+
+    // Quand on choisit une autre campagne : on recharge les indicateurs
+    liste.addEventListener("change", () => chargerIndicateurs(liste.value));
+
+    chargerIndicateurs(liste.value);
+  } catch (erreur) {
+    document.getElementById("erreur").textContent =
+      "Impossible de charger les campagnes : " + erreur.message;
+  }
+}
+
+async function chargerIndicateurs(campagne) {
+  document.getElementById("erreur").textContent = "";
+  try {
+    const reponse = await fetch("/indicateurs?campagne=" + encodeURIComponent(campagne));
     if (!reponse.ok) {
       throw new Error("l'API a répondu avec le code " + reponse.status);
     }
     const data = await reponse.json();
 
-    document.getElementById("campagne").textContent = data.campagne;
     document.getElementById("taux-detection").textContent = afficher(data.taux_detection.global, "%");
     document.getElementById("mttd").textContent = afficher(data.mttd_secondes.global, "s");
     document.getElementById("faux-positifs").textContent = afficher(data.taux_faux_positifs.global, "%");
     document.getElementById("non-detectees").textContent =
       data.attaques_non_detectees.length + " / " + data.nb_attaques;
 
-    // NOUVEAU : une seule fonction, appelee 3 fois avec des parametres differents
-    dessinerGraphique("graphique-detection", data.taux_detection.par_outil, "Taux de détection (%)", 100);
-    dessinerGraphique("graphique-mttd", data.mttd_secondes.par_outil, "MTTD (s)", null);
-    dessinerGraphique("graphique-faux-positifs", data.taux_faux_positifs.par_outil, "Faux positifs (%)", 100);
+    // Effacer les anciens graphiques avant d'en dessiner de nouveaux
+    graphiques.forEach((g) => g.destroy());
+    graphiques = [
+      dessinerGraphique("graphique-detection", data.taux_detection.par_outil, "Taux de détection (%)", 100),
+      dessinerGraphique("graphique-mttd", data.mttd_secondes.par_outil, "MTTD (s)", null),
+      dessinerGraphique("graphique-faux-positifs", data.taux_faux_positifs.par_outil, "Faux positifs (%)", 100),
+    ];
   } catch (erreur) {
     document.getElementById("erreur").textContent =
       "Impossible de charger les indicateurs : " + erreur.message;
   }
 }
 
-// NOUVEAU : fonction generale (avant, elle ne dessinait que le taux de detection)
 function dessinerGraphique(idCanvas, parOutil, titre, maximum) {
   const axeY = { beginAtZero: true };
   if (maximum !== null) {
     axeY.max = maximum; // pour les pourcentages : axe fixe de 0 a 100
   }
 
-  new Chart(document.getElementById(idCanvas), {
+  return new Chart(document.getElementById(idCanvas), {
     type: "bar",
     data: {
       labels: Object.keys(parOutil),
@@ -57,4 +88,4 @@ function dessinerGraphique(idCanvas, parOutil, titre, maximum) {
   });
 }
 
-chargerIndicateurs();
+chargerCampagnes();
