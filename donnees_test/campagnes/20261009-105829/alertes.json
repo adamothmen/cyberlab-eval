@@ -1,0 +1,10 @@
+[
+  {
+    "outil": "zeek",
+    "horodatage": "2026-10-09T10:58:36.295943Z",
+    "ip_source": "10.10.0.2",
+    "ip_destination": "10.10.0.3",
+    "signature": "CyberLab::Brute_Force_SSH",
+    "severite": null
+  }
+]
