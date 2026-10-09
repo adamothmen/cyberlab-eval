@@ -13,7 +13,16 @@ echo "=================================================="
 echo "Attaques prévues : $NB_ATTAQUES (scan de ports)"
 echo "Pause entre deux : $PAUSE s"
 echo ""
-echo "ATTENTION : Suricata doit déjà écouter dans un autre terminal."
+# Verifier que les 2 outils de detection tournent (sinon 0 % trompeur)
+if ! pgrep -f "suricata -c" > /dev/null; then
+    echo "ERREUR : Suricata ne tourne pas. Lance ./infra/lancer_suricata.sh dans un autre terminal."
+    exit 1
+fi
+if ! pgrep -f "/opt/zeek/bin/zeek" > /dev/null; then
+    echo "ERREUR : Zeek ne tourne pas. Lance ./infra/lancer_zeek.sh dans un autre terminal."
+    exit 1
+fi
+echo "Suricata et Zeek sont en écoute."
 echo "Appuie sur Entrée pour commencer, ou Ctrl+C pour annuler."
 read
 
@@ -28,6 +37,7 @@ echo ""
 # On note l'heure (UTC) juste avant la première attaque : elle sert à nommer
 # le dossier, pour garder chaque campagne séparément (plus d'écrasement).
 DATE_CAMPAGNE=$(date -u +"%Y%m%d-%H%M%S")
+DEBUT_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")   # meme instant, format ISO (filtre des alertes Zeek)
 DOSSIER_CAMPAGNE="donnees_test/campagnes/$DATE_CAMPAGNE"
 mkdir -p "$DOSSIER_CAMPAGNE"
 echo "Dossier de cette campagne : $DOSSIER_CAMPAGNE"
@@ -56,6 +66,14 @@ echo ""
 echo "########## EXTRACTION DES ALERTES ##########"
 ./attaques/extraire_alertes.sh
 
+# Alertes Zeek (notice.log) depuis le debut de la campagne, au format commun D-09
+./attaques/extraire_alertes_zeek.sh "$DEBUT_ISO" > donnees_test/alertes_zeek.json
+
+# Fusion Suricata + Zeek dans un seul alertes.json, trie par heure
+jq -s 'add | sort_by(.horodatage)' donnees_test/alertes.json donnees_test/alertes_zeek.json > donnees_test/alertes_fusion.json
+mv donnees_test/alertes_fusion.json donnees_test/alertes.json
+rm donnees_test/alertes_zeek.json
+
 # --- Ranger les fichiers produits dans le dossier daté de la campagne ---
 # Les scripts d'attaque et d'extraction écrivent dans un chemin fixe
 # (donnees_test/). On déplace les résultats ici, à la fin, sans toucher
@@ -69,4 +87,6 @@ echo "   CAMPAGNE TERMINÉE"
 echo "=================================================="
 echo "Attaques : $(jq 'length' "$DOSSIER_CAMPAGNE/attaques.json")"
 echo "Alertes  : $(jq 'length' "$DOSSIER_CAMPAGNE/alertes.json")"
+echo "  dont Suricata : $(jq '[.[] | select(.outil=="suricata")] | length' "$DOSSIER_CAMPAGNE/alertes.json")"
+echo "  dont Zeek     : $(jq '[.[] | select(.outil=="zeek")] | length' "$DOSSIER_CAMPAGNE/alertes.json")"
 echo "Résultats de cette campagne : $DOSSIER_CAMPAGNE"
