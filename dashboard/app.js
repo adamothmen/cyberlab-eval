@@ -38,6 +38,7 @@ async function chargerCampagnes() {
 }
 
 async function chargerIndicateurs(campagne) {
+  document.getElementById("lien-rapport").href = "/rapport?campagne=" + encodeURIComponent(campagne);
   document.getElementById("erreur").textContent = "";
   try {
     const reponse = await fetch("/indicateurs?campagne=" + encodeURIComponent(campagne));

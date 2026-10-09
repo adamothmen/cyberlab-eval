@@ -1,0 +1,113 @@
+{% macro val(x, unite="") -%}
+{% if x is none %}—{% else %}{{ x }}{{ unite }}{% endif %}
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Rapport CyberLab-Eval — {{ campagne }}</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 950px; margin: 2rem auto; padding: 0 1rem; color: #1a202c; }
+    h1 { border-bottom: 3px solid #2b6cb0; padding-bottom: .3rem; }
+    h2 { margin-top: 2rem; color: #2b6cb0; }
+    table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+    th, td { border: 1px solid #cbd5e0; padding: .4rem .6rem; text-align: left; }
+    th { background: #edf2f7; }
+    .resume { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+    .carte { border: 1px solid #cbd5e0; border-radius: 6px; padding: .8rem; }
+    .valeur { font-size: 1.6rem; font-weight: bold; margin-top: .3rem; }
+    .oui { color: #2f855a; font-weight: bold; }
+    .non { color: #c53030; font-weight: bold; }
+    .note { font-size: .9rem; color: #4a5568; }
+    @media print {
+      body { margin: 0; }
+      h2 { break-after: avoid; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Rapport de campagne — {{ campagne }}</h1>
+<p>Généré automatiquement par CyberLab-Eval le {{ date_generation }} (UTC).<br>
+Période des attaques : du {{ debut | heure }} au {{ fin | heure }} (UTC).</p>
+
+<h2>1. Résumé</h2>
+<div class="resume">
+  <div class="carte">Taux de détection<div class="valeur">{{ val(ind.taux_detection.global, " %") }}</div></div>
+  <div class="carte">MTTD<div class="valeur">{{ val(ind.mttd_secondes.global, " s") }}</div></div>
+  <div class="carte">Taux de faux positifs<div class="valeur">{{ val(ind.taux_faux_positifs.global, " %") }}</div></div>
+  <div class="carte">Attaques non détectées<div class="valeur">{{ ind.attaques_non_detectees | length }} / {{ ind.nb_attaques }}</div></div>
+</div>
+<p>{{ ind.nb_attaques }} attaque(s) lancée(s) — {{ ind.nb_alertes }} alerte(s) reçue(s).</p>
+
+<h2>2. Résultats par outil de défense</h2>
+<table>
+  <tr><th>Outil</th><th>Taux de détection</th><th>MTTD</th><th>Taux de faux positifs</th></tr>
+  {% for outil in outils %}
+  <tr>
+    <td>{{ outil }}</td>
+    <td>{{ val(ind.taux_detection.par_outil[outil], " %") }}</td>
+    <td>{{ val(ind.mttd_secondes.par_outil[outil], " s") }}</td>
+    <td>{{ val(ind.taux_faux_positifs.par_outil[outil], " %") }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>3. Détail des attaques</h2>
+<table>
+  <tr><th>Attaque</th><th>Scénario</th><th>Outil d'attaque</th><th>Cible</th><th>Début (UTC)</th><th>Détectée ?</th><th>Délai</th><th>Détectée par</th></tr>
+  {% for a in attaques %}
+  <tr>
+    <td>{{ a.id }}</td>
+    <td>{{ a.scenario }}</td>
+    <td>{{ a.outil_attaque }}</td>
+    <td>{{ a.cible }}</td>
+    <td>{{ a.debut | heure }}</td>
+    <td>{% if a.detectee %}<span class="oui">oui</span>{% else %}<span class="non">NON</span>{% endif %}</td>
+    <td>{{ val(a.delai, " s") }}</td>
+    <td>{{ a.outils or "—" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>4. Attaques non détectées</h2>
+{% if ind.attaques_non_detectees %}
+<ul>
+  {% for id in ind.attaques_non_detectees %}<li class="non">{{ id }}</li>{% endfor %}
+</ul>
+<p class="note">Aucun outil n'a produit d'alerte pour ces attaques : ce sont les angles morts de la défense.</p>
+{% else %}
+<p>Aucune : toutes les attaques ont été détectées par au moins un outil.</p>
+{% endif %}
+
+<h2>5. Faux positifs</h2>
+{% if faux_positifs %}
+<table>
+  <tr><th>Alerte</th><th>Outil</th><th>Heure (UTC)</th><th>Source → destination</th><th>Signature</th></tr>
+  {% for al in faux_positifs %}
+  <tr>
+    <td>{{ al.id }}</td>
+    <td>{{ al.outil }}</td>
+    <td>{{ al.horodatage | heure }}</td>
+    <td>{{ al.ip_source }} → {{ al.ip_destination }}</td>
+    <td>{{ al.signature }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Aucun : toutes les alertes correspondent à une attaque lancée.</p>
+{% endif %}
+
+<h2>6. Méthode de calcul</h2>
+<ul class="note">
+  <li>Une alerte est reliée à une attaque si elle concerne les mêmes machines (attaquant et cible) et arrive au plus {{ fenetre }} s après le début de l'attaque. Si plusieurs attaques sont possibles, la plus récente déjà commencée est choisie.</li>
+  <li>Taux de détection = attaques détectées par au moins un outil / attaques lancées.</li>
+  <li>MTTD = moyenne, sur les attaques détectées, du délai entre le début de l'attaque et sa première alerte.</li>
+  <li>Taux de faux positifs = alertes reliées à aucune attaque / total des alertes.</li>
+  <li>« — » = valeur non calculable (aucune détection ou aucune alerte pour cet outil). Ce n'est pas la même chose que 0.</li>
+  <li>Toutes les heures sont en UTC. Le MTTR n'est pas mesuré : les outils fonctionnent en détection seule, sans réponse automatique.</li>
+</ul>
+
+</body>
+</html>

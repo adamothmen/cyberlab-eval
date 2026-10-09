@@ -83,3 +83,14 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Bouton vers le rapport de la campagne choisie */
+#lien-rapport {
+  display: inline-block;
+  margin-left: 1rem;
+  padding: 0.4rem 0.8rem;
+  background: #2b6cb0;
+  color: #ffffff;
+  border-radius: 4px;
+  text-decoration: none;
+}

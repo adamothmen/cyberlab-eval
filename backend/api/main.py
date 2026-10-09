@@ -11,6 +11,10 @@ from contextlib import asynccontextmanager
 
 from backend.base.remplir import remplir_base
 
+from fastapi.responses import HTMLResponse
+
+from backend.rapport.generer import construire_html
+
 # Campagne utilisee quand on n'en precise pas
 CAMPAGNE_PAR_DEFAUT = "test"
 
@@ -74,3 +78,9 @@ def indicateurs(campagne: str = CAMPAGNE_PAR_DEFAUT):
 def historique():
     """Indicateurs globaux de toutes les campagnes enregistrees dans la base (ordre chronologique)."""
     return lire_historique()
+
+@app.get("/rapport", response_class=HTMLResponse)
+def rapport(campagne: str = CAMPAGNE_PAR_DEFAUT):
+    """Rapport HTML de la campagne, affiche dans le navigateur (aucun fichier ecrit)."""
+    charger_donnees(campagne)  # liste blanche : erreur 404 si la campagne n'existe pas
+    return construire_html(campagne)
