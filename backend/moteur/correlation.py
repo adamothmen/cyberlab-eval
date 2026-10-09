@@ -46,7 +46,20 @@ def charger_campagne(nom):
     for numero, alerte in enumerate(alertes, start=1):
         alerte["id"] = f"AL-{numero}"
 
-    return {"campagne": nom, "attaques": attaques, "alertes": alertes}
+    # Outils de detection actifs pendant la campagne (fichier campagne.json, D-25).
+    # Fichier absent (ancien format) -> None = inconnu.
+    outils_actifs = None
+    fichier_campagne = dossier / "campagne.json"
+    if fichier_campagne.is_file():
+        with open(fichier_campagne, encoding="utf-8") as f:
+            outils_actifs = json.load(f)["outils_actifs"]
+
+    return {
+        "campagne": nom,
+        "attaques": attaques,
+        "alertes": alertes,
+        "outils_actifs": outils_actifs,
+    }
 
 
 def correspond(alerte, attaque):

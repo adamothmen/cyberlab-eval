@@ -71,50 +71,80 @@ def taux_faux_positifs(donnees, outil=None):
         return None
     return round(100 * len(faux_positifs(donnees, outil)) / len(alertes), 1)
 
+def liste_outils_actifs(donnees):
+    """Outils actifs pendant la campagne. Inconnu (None) -> tous les outils (ancien comportement)."""
+    actifs = donnees.get("outils_actifs")
+    if actifs is None:
+        return OUTILS
+    return actifs
+
+
+def par_outil(donnees, fonction):
+    """Calcule un indicateur pour chaque outil ; None pour un outil inactif."""
+    actifs = liste_outils_actifs(donnees)
+    return {o: (fonction(donnees, o) if o in actifs else None) for o in OUTILS}
+
 
 def calculer_indicateurs(donnees):
     """Regroupe tous les indicateurs dans un seul dictionnaire (utilise par l'API et le rapport)."""
     return {
         "campagne": donnees.get("campagne"),
+        "outils_actifs": donnees.get("outils_actifs"),  # liste, ou None = inconnu (D-25)
         "nb_attaques": len(donnees["attaques"]),
         "nb_alertes": len(donnees["alertes"]),
         "taux_detection": {
             "global": taux_detection(donnees),
-            "par_outil": {o: taux_detection(donnees, o) for o in OUTILS},
+            "par_outil": par_outil(donnees, taux_detection),
         },
         "mttd_secondes": {
             "global": mttd(donnees),
-            "par_outil": {o: mttd(donnees, o) for o in OUTILS},
+            "par_outil": par_outil(donnees, mttd),
         },
         "taux_faux_positifs": {
             "global": taux_faux_positifs(donnees),
-            "par_outil": {o: taux_faux_positifs(donnees, o) for o in OUTILS},
+            "par_outil": par_outil(donnees, taux_faux_positifs),
         },
         "attaques_non_detectees": attaques_non_detectees(donnees),
         "faux_positifs": faux_positifs(donnees),
     }
 
 
+def afficher(valeur, unite, actif, raison):
+    """Texte d'un indicateur par outil : inactif / non calculable / valeur."""
+    if not actif:
+        return "inactif"
+    if valeur is None:
+        return f"non calculable ({raison})"
+    return f"{valeur} {unite}"
+
+
 if __name__ == "__main__":
-     for nom in lister_campagnes():
+    for nom in lister_campagnes():
         donnees = charger_campagne(nom)
+        ind = calculer_indicateurs(donnees)
+        actifs = liste_outils_actifs(donnees)
+
         print(f"========== Campagne : {nom} ==========")
-        print(f"Taux de detection global : {taux_detection(donnees)} %")
+        if ind["outils_actifs"] is None:
+            print("Outils actifs : inconnus (tous consideres comme actifs)")
+        else:
+            print(f"Outils actifs : {', '.join(actifs)}")
+
+        print(f"Taux de detection global : {ind['taux_detection']['global']} %")
         for outil in OUTILS:
-            print(f"  - {outil} : {taux_detection(donnees, outil)} %")
-        print(f"Attaques non detectees : {attaques_non_detectees(donnees)}")
+            valeur = ind["taux_detection"]["par_outil"][outil]
+            print(f"  - {outil} : {afficher(valeur, '%', outil in actifs, 'aucune attaque')}")
+        print(f"Attaques non detectees : {ind['attaques_non_detectees']}")
 
         print(f"\nDelais par attaque : {delais_detection(donnees)}")
-        print(f"MTTD global : {mttd(donnees)} s")
+        print(f"MTTD global : {ind['mttd_secondes']['global']} s")
         for outil in OUTILS:
-            valeur = mttd(donnees, outil)
-            texte = f"{valeur} s" if valeur is not None else "non calculable (aucune detection)"
-            print(f"  - {outil} : {texte}")
+            valeur = ind["mttd_secondes"]["par_outil"][outil]
+            print(f"  - {outil} : {afficher(valeur, 's', outil in actifs, 'aucune detection')}")
 
-        print(f"\nFaux positifs : {faux_positifs(donnees)}")
-        print(f"Taux de faux positifs global : {taux_faux_positifs(donnees)} %")
+        print(f"\nFaux positifs : {ind['faux_positifs']}")
+        print(f"Taux de faux positifs global : {ind['taux_faux_positifs']['global']} %")
         for outil in OUTILS:
-            valeur = taux_faux_positifs(donnees, outil)
-            texte = f"{valeur} %" if valeur is not None else "non calculable (aucune alerte)"
-            print(f"  - {outil} : {texte}")
+            valeur = ind["taux_faux_positifs"]["par_outil"][outil]
+            print(f"  - {outil} : {afficher(valeur, '%', outil in actifs, 'aucune alerte')}")
         print()
