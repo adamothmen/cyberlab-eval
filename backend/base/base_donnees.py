@@ -46,6 +46,19 @@ def creer_tables():
     connexion.commit()               # commit : enregistre vraiment les changements
     connexion.close()
 
+def lire_historique():
+    """Renvoie les campagnes enregistrees, de la plus ancienne a la plus recente."""
+    creer_tables()  # si la base n'existe pas encore : tables vides, pas d'erreur
+    connexion = connecter()
+    connexion.row_factory = sqlite3.Row  # garder le nom des colonnes
+    lignes = connexion.execute(
+        "SELECT nom, nb_attaques, nb_alertes, taux_detection, mttd_secondes, "
+        "taux_faux_positifs, nb_non_detectees, date_calcul "
+        "FROM campagnes ORDER BY nom"
+    ).fetchall()
+    connexion.close()
+    return [dict(ligne) for ligne in lignes]
+
 
 if __name__ == "__main__":
     creer_tables()

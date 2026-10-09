@@ -88,4 +88,53 @@ function dessinerGraphique(idCanvas, parOutil, titre, maximum) {
   });
 }
 
+// ===== Historique : evolution d'une campagne a l'autre =====
+
+function formaterNom(nom) {
+  // "20261008-142340" -> "08/10 14:23" (jour/mois heure:minute, en UTC)
+  return `${nom.slice(6, 8)}/${nom.slice(4, 6)} ${nom.slice(9, 11)}:${nom.slice(11, 13)}`;
+}
+
+function dessinerCourbe(idCanvas, etiquettes, valeurs, titre, maximum) {
+  const options = {
+    plugins: {
+      title: { display: true, text: titre },
+      legend: { display: false },
+    },
+    scales: { y: { beginAtZero: true } }, // axe a partir de 0 : ne pas exagerer les variations
+  };
+  if (maximum !== undefined) {
+    options.scales.y.max = maximum; // 100 pour les pourcentages
+  }
+  return new Chart(document.getElementById(idCanvas), {
+    type: "line",
+    data: {
+      labels: etiquettes,
+      datasets: [{ data: valeurs, borderColor: "#4a5568", backgroundColor: "#4a5568" }],
+    },
+    options: options,
+  });
+}
+
+async function chargerHistorique() {
+  try {
+    const reponse = await fetch("/historique");
+    if (!reponse.ok) {
+      throw new Error(`Erreur API /historique : ${reponse.status}`);
+    }
+    const historique = await reponse.json(); // deja trie de la plus ancienne a la plus recente
+
+    const etiquettes = historique.map((c) => formaterNom(c.nom));
+    dessinerCourbe("evolution-detection", etiquettes,
+      historique.map((c) => c.taux_detection), "Taux de détection global (%)", 100);
+    dessinerCourbe("evolution-mttd", etiquettes,
+      historique.map((c) => c.mttd_secondes), "MTTD global (secondes)");
+  } catch (erreur) {
+    document.getElementById("erreur").textContent = erreur.message;
+  }
+}
+
+
 chargerCampagnes();
+
+chargerHistorique();

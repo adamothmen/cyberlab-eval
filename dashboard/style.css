@@ -71,3 +71,15 @@ select {
   margin-left: 6px;
   border-radius: 4px;
 }
+
+/* Historique : 2 courbes cote a cote, l'une sous l'autre sur petit ecran */
+.evolution {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 800px) {
+  .evolution {
+    grid-template-columns: 1fr;
+  }
+}
