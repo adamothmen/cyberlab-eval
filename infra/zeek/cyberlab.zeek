@@ -7,3 +7,4 @@ redef LogAscii::json_timestamps = JSON::TS_ISO8601;
 
 # --- Nos regles de detection (D-22) ---
 @load ./detect-scan.zeek
+@load ./detect-ssh.zeek
