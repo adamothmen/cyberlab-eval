@@ -13,15 +13,23 @@ echo "=================================================="
 echo "Attaques prévues : $NB_ATTAQUES (scan de ports)"
 echo "Pause entre deux : $PAUSE s"
 echo ""
+
+# Liste des outils de detection qui tournent (pour campagne.json)
+OUTILS_ACTIFS=()
+
 # Verifier que les 2 outils de detection tournent (sinon 0 % trompeur)
 if ! pgrep -f "suricata -c" > /dev/null; then
     echo "ERREUR : Suricata ne tourne pas. Lance ./infra/lancer_suricata.sh dans un autre terminal."
     exit 1
 fi
+OUTILS_ACTIFS+=("suricata")
+
 if ! pgrep -f "/opt/zeek/bin/zeek" > /dev/null; then
     echo "ERREUR : Zeek ne tourne pas. Lance ./infra/lancer_zeek.sh dans un autre terminal."
     exit 1
 fi
+OUTILS_ACTIFS+=("zeek")
+
 echo "Suricata et Zeek sont en écoute."
 echo "Appuie sur Entrée pour commencer, ou Ctrl+C pour annuler."
 read
@@ -80,7 +88,9 @@ rm donnees_test/alertes_zeek.json
 # à ces scripts.
 mv "$FICHIER_ATTAQUES" "$DOSSIER_CAMPAGNE/attaques.json"
 mv donnees_test/alertes.json "$DOSSIER_CAMPAGNE/alertes.json"
-
+# Ecrire la liste des outils actifs (contrat avec la partie B, D-25)
+# jq transforme les elements du tableau bash en liste JSON de minuscules.
+printf '%s\n' "${OUTILS_ACTIFS[@]}" | jq -R . | jq -s '{outils_actifs: .}' > "$DOSSIER_CAMPAGNE/campagne.json"
 echo ""
 echo "=================================================="
 echo "   CAMPAGNE TERMINÉE"
@@ -90,3 +100,4 @@ echo "Alertes  : $(jq 'length' "$DOSSIER_CAMPAGNE/alertes.json")"
 echo "  dont Suricata : $(jq '[.[] | select(.outil=="suricata")] | length' "$DOSSIER_CAMPAGNE/alertes.json")"
 echo "  dont Zeek     : $(jq '[.[] | select(.outil=="zeek")] | length' "$DOSSIER_CAMPAGNE/alertes.json")"
 echo "Résultats de cette campagne : $DOSSIER_CAMPAGNE"
+echo "Outils actifs : $(jq -c '.outils_actifs' "$DOSSIER_CAMPAGNE/campagne.json")"

@@ -15,7 +15,7 @@ IP_ATTAQUANT=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddres
 IP_CIBLE=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$CIBLE")
 
 # --- Horodatage de début (UTC) ---
-DEBUT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+DEBUT=$(date -u +"%Y-%m-%dT%H:%M:%S.%3NZ")
 ID_ATTAQUE="ATK-$(date -u +"%Y%m%d-%H%M%S")"
 
 echo "=================================================="
@@ -32,7 +32,7 @@ docker compose -f "$COMPOSE" exec -T "$ATTAQUANT" \
     hydra -l "$UTILISATEUR" -P /tmp/mdp.txt -t 4 ssh://"$CIBLE"
 
 # --- Horodatage de fin (UTC) ---
-FIN=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+FIN=$(date -u +"%Y-%m-%dT%H:%M:%S.%3NZ")
 echo "=================================================="
 echo "Fin (UTC)   : $FIN"
 echo "=================================================="

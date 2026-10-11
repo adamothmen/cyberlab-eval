@@ -1,0 +1,6 @@
+{
+  "outils_actifs": [
+    "suricata",
+    "zeek"
+  ]
+}
