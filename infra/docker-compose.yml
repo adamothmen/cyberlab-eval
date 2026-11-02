@@ -21,6 +21,12 @@ services:
     networks:
       - labnet
     restart: unless-stopped
+    # Envoyer les logs du conteneur au syslog de la VM (pour Wazuh)
+    logging:
+      driver: syslog
+      options:
+        syslog-address: "udp://127.0.0.1:514"
+        tag: "cible-ssh"
 
 networks:
   labnet:

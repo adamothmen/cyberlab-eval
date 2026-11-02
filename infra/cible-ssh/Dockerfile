@@ -16,4 +16,5 @@ RUN sed -i 's/#PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config && \
     sed -i 's/#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
 
 # Démarrer le serveur SSH au lancement du conteneur
-CMD ["/usr/sbin/sshd", "-D"]
+# -e : ecrire les logs sur la sortie standard (pour que Docker/Wazuh les voient)
+CMD ["/usr/sbin/sshd", "-D", "-e"]
