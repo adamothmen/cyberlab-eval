@@ -1,4 +1,4 @@
-// Dashboard CyberLab-Eval - version 0.3
+// Dashboard CyberLab-Eval - version 0.6
 // 1) liste des campagnes  2) indicateurs de la campagne choisie  3) cartes + graphiques
 
 const COULEURS = ["#2b6cb0", "#2f855a", "#c05621"]; // suricata, zeek, wazuh
@@ -46,6 +46,12 @@ async function chargerIndicateurs(campagne) {
       throw new Error("l'API a répondu avec le code " + reponse.status);
     }
     const data = await reponse.json();
+    // Outils actifs (D-25). null = inconnu -> tous les outils consideres comme actifs
+    const actifs = data.outils_actifs ?? Object.keys(data.taux_detection.par_outil);
+    document.getElementById("outils-actifs").textContent =
+      data.outils_actifs === null
+        ? "Outils actifs : inconnus (tous considérés comme actifs)"
+        : "Outils actifs : " + (data.outils_actifs.join(", ") || "aucun");
 
     document.getElementById("taux-detection").textContent = afficher(data.taux_detection.global, "%");
     document.getElementById("mttd").textContent = afficher(data.mttd_secondes.global, "s");
@@ -56,9 +62,9 @@ async function chargerIndicateurs(campagne) {
     // Effacer les anciens graphiques avant d'en dessiner de nouveaux
     graphiques.forEach((g) => g.destroy());
     graphiques = [
-      dessinerGraphique("graphique-detection", data.taux_detection.par_outil, "Taux de détection (%)", 100),
-      dessinerGraphique("graphique-mttd", data.mttd_secondes.par_outil, "MTTD (s)", null),
-      dessinerGraphique("graphique-faux-positifs", data.taux_faux_positifs.par_outil, "Faux positifs (%)", 100),
+      dessinerGraphique("graphique-detection", data.taux_detection.par_outil, "Taux de détection (%)", 100, actifs),
+      dessinerGraphique("graphique-mttd", data.mttd_secondes.par_outil, "MTTD (s)", null, actifs),
+      dessinerGraphique("graphique-faux-positifs", data.taux_faux_positifs.par_outil, "Faux positifs (%)", 100, actifs),
     ];
   } catch (erreur) {
     document.getElementById("erreur").textContent =
@@ -66,7 +72,18 @@ async function chargerIndicateurs(campagne) {
   }
 }
 
-function dessinerGraphique(idCanvas, parOutil, titre, maximum) {
+function etiquetteOutil(outil, valeur, actifs) {
+  // Nom affiche sous la barre : distingue inactif / pas de donnees / valeur (meme 0)
+  if (!actifs.includes(outil)) {
+    return outil + " (inactif)";
+  }
+  if (valeur === null) {
+    return outil + " (pas de données)";
+  }
+  return outil;
+}
+
+function dessinerGraphique(idCanvas, parOutil, titre, maximum, actifs) {
   const axeY = { beginAtZero: true };
   if (maximum !== null) {
     axeY.max = maximum; // pour les pourcentages : axe fixe de 0 a 100
@@ -75,7 +92,7 @@ function dessinerGraphique(idCanvas, parOutil, titre, maximum) {
   return new Chart(document.getElementById(idCanvas), {
     type: "bar",
     data: {
-      labels: Object.keys(parOutil),
+      labels: Object.keys(parOutil).map((outil) => etiquetteOutil(outil, parOutil[outil], actifs)),
       datasets: [{
         label: titre,
         data: Object.values(parOutil),
