@@ -26,7 +26,7 @@ services:
       driver: syslog
       options:
         syslog-address: "udp://127.0.0.1:514"
-        tag: "cible-ssh"
+        tag: "sshd"
 
 networks:
   labnet:
