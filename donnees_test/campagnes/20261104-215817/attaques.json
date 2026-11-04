@@ -1,0 +1,11 @@
+[
+  {
+    "id_attaque": "ATK-20261104-215817",
+    "scenario": "brute_force_ssh",
+    "outil": "hydra",
+    "ip_source": "10.10.0.3",
+    "ip_cible": "10.10.0.2",
+    "debut": "2026-11-04T21:58:17.333Z",
+    "fin": "2026-11-04T21:58:24.976Z"
+  }
+]

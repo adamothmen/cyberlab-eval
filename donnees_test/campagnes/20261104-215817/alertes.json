@@ -1,0 +1,18 @@
+[
+  {
+    "outil": "zeek",
+    "horodatage": "2026-11-04T21:58:23.217890Z",
+    "ip_source": "10.10.0.3",
+    "ip_destination": "10.10.0.2",
+    "signature": "CyberLab::Brute_Force_SSH",
+    "severite": null
+  },
+  {
+    "outil": "wazuh",
+    "horodatage": "2026-11-04T21:58:25.463+0000",
+    "ip_source": "10.10.0.3",
+    "ip_destination": null,
+    "signature": "sshd: brute force trying to get access to the system. Authentication failed.",
+    "severite": 10
+  }
+]
