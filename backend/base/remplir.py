@@ -1,16 +1,20 @@
-"""Base SQLite - etape 2 : remplir la base avec les indicateurs des campagnes reelles."""
+"""Base SQLite : remplir la base avec les indicateurs des campagnes reelles."""
 from datetime import datetime, timezone
 
-from backend.base.base_donnees import connecter, creer_tables
+from backend.base.base_donnees import connecter, reinitialiser_base
 from backend.moteur.correlation import charger_campagne, lister_campagnes
-from backend.moteur.indicateurs import OUTILS, calculer_indicateurs
-from backend.moteur.indicateurs import OUTILS, calculer_indicateurs, liste_outils_actifs
+from backend.moteur.indicateurs import calculer_indicateurs, liste_outils_actifs
 
-# Donnees fictives : pas dans l'historique (decision du 08/10)
+# Donnees fictives : pas dans l'historique (D-19)
 CAMPAGNES_EXCLUES = {"test"}
 
 
-def enregistrer_campagne(connexion, ind):
+def scenario_campagne(donnees):
+    """Scenario d'une campagne = scenarios de ses attaques. Plusieurs -> 'a + b' (tries)."""
+    return " + ".join(sorted({a["scenario"] for a in donnees["attaques"]}))
+
+
+def enregistrer_campagne(connexion, ind, scenario):
     """Ecrit (ou remplace) une campagne et ses lignes d'outils. ind = resultat de calculer_indicateurs()."""
     date_calcul = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -18,14 +22,15 @@ def enregistrer_campagne(connexion, ind):
         # 1. Supprimer l'ancienne version (ses lignes d'outils partent avec : ON DELETE CASCADE)
         connexion.execute("DELETE FROM campagnes WHERE nom = ?", (ind["campagne"],))
 
-        # 2. Inserer la ligne de la campagne (valeurs globales)
+        # 2. Inserer la ligne de la campagne (valeurs globales + scenario)
         curseur = connexion.execute(
             """INSERT INTO campagnes
-               (nom, nb_attaques, nb_alertes, taux_detection, mttd_secondes,
+               (nom, scenario, nb_attaques, nb_alertes, taux_detection, mttd_secondes,
                 taux_faux_positifs, nb_non_detectees, date_calcul)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 ind["campagne"],
+                scenario,
                 ind["nb_attaques"],
                 ind["nb_alertes"],
                 ind["taux_detection"]["global"],
@@ -37,7 +42,7 @@ def enregistrer_campagne(connexion, ind):
         )
         campagne_id = curseur.lastrowid  # numero donne par SQLite a cette campagne
 
-        # 3. Inserer une ligne par outil, reliee a la campagne par campagne_id
+        # 3. Une ligne seulement pour les outils actifs (pas de ligne = outil inactif, D-25)
         for outil in liste_outils_actifs(ind):
             connexion.execute(
                 """INSERT INTO indicateurs_outil
@@ -54,13 +59,14 @@ def enregistrer_campagne(connexion, ind):
 
 
 def remplir_base():
-    """Calcule et enregistre toutes les campagnes reelles. Renvoie le nombre de campagnes."""
-    creer_tables()  # au cas ou la base aurait ete supprimee
+    """Reconstruit ENTIEREMENT la base a partir des JSON. Renvoie le nombre de campagnes."""
+    reinitialiser_base()  # tables supprimees puis recreees : schema a jour, aucune campagne fantome
     connexion = connecter()
     noms = [nom for nom in lister_campagnes() if nom not in CAMPAGNES_EXCLUES]
     for nom in noms:
-        indicateurs = calculer_indicateurs(charger_campagne(nom))
-        enregistrer_campagne(connexion, indicateurs)
+        donnees = charger_campagne(nom)
+        indicateurs = calculer_indicateurs(donnees)
+        enregistrer_campagne(connexion, indicateurs, scenario_campagne(donnees))
         print(f"Enregistree : {nom}")
     connexion.close()
     return len(noms)
@@ -73,7 +79,7 @@ if __name__ == "__main__":
     connexion = connecter()
     print("\n--- Table campagnes ---")
     for ligne in connexion.execute(
-        "SELECT nom, taux_detection, mttd_secondes, taux_faux_positifs, nb_non_detectees "
+        "SELECT nom, scenario, taux_detection, mttd_secondes, taux_faux_positifs, nb_non_detectees "
         "FROM campagnes ORDER BY nom"
     ):
         print(ligne)

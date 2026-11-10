@@ -3,8 +3,14 @@
 
 const COULEURS = ["#2b6cb0", "#2f855a", "#c05621"]; // suricata, zeek, wazuh
 
+const OUTILS = ["suricata", "zeek", "wazuh"]; // meme ordre que COULEURS
+const NOMS_SCENARIOS = { scan_ports: "Scan de ports", brute_force_ssh: "Force brute SSH" };
+
 // Les graphiques deja dessines (pour pouvoir les effacer avant de redessiner)
 let graphiques = [];
+
+let historique = [];          // toutes les campagnes enregistrees (chargees une seule fois)
+let graphiquesEvolution = []; // courbes d'evolution (a detruire avant de redessiner)
 
 function afficher(valeur, unite) {
   // null (pas de donnees) -> tiret ; sinon : valeur + unite
@@ -113,43 +119,77 @@ function formaterNom(nom) {
   return `${nom.slice(6, 8)}/${nom.slice(4, 6)} ${nom.slice(9, 11)}:${nom.slice(11, 13)}`;
 }
 
-function dessinerCourbe(idCanvas, etiquettes, valeurs, titre, maximum) {
-  const options = {
-    plugins: {
-      title: { display: true, text: titre },
-      legend: { display: false },
-    },
-    scales: { y: { beginAtZero: true } }, // axe a partir de 0 : ne pas exagerer les variations
-  };
-  if (maximum !== undefined) {
-    options.scales.y.max = maximum; // 100 pour les pourcentages
-  }
-  return new Chart(document.getElementById(idCanvas), {
-    type: "line",
-    data: {
-      labels: etiquettes,
-      datasets: [{ data: valeurs, borderColor: "#4a5568", backgroundColor: "#4a5568" }],
-    },
-    options: options,
-  });
-}
-
 async function chargerHistorique() {
   try {
     const reponse = await fetch("/historique");
     if (!reponse.ok) {
       throw new Error(`Erreur API /historique : ${reponse.status}`);
     }
-    const historique = await reponse.json(); // deja trie de la plus ancienne a la plus recente
+    historique = await reponse.json(); // deja trie de la plus ancienne a la plus recente
 
-    const etiquettes = historique.map((c) => formaterNom(c.nom));
-    dessinerCourbe("evolution-detection", etiquettes,
-      historique.map((c) => c.taux_detection), "Taux de détection global (%)", 100);
-    dessinerCourbe("evolution-mttd", etiquettes,
-      historique.map((c) => c.mttd_secondes), "MTTD global (secondes)");
+    // Liste des scenarios presents (sans doublons, tries)
+    const scenarios = [...new Set(historique.map((c) => c.scenario))].sort();
+    const liste = document.getElementById("choix-scenario");
+    for (const scenario of scenarios) {
+      const option = document.createElement("option");
+      option.value = scenario;
+      option.textContent = NOMS_SCENARIOS[scenario] ?? scenario; // nom lisible si connu
+      liste.appendChild(option);
+    }
+    liste.addEventListener("change", () => dessinerEvolution(liste.value));
+    dessinerEvolution(liste.value);
   } catch (erreur) {
     document.getElementById("erreur").textContent = erreur.message;
   }
+}
+
+function dessinerEvolution(scenario) {
+  // On ne compare que des campagnes du MEME scenario
+  const campagnes = historique.filter((c) => c.scenario === scenario);
+  const etiquettes = campagnes.map((c) => formaterNom(c.nom));
+
+  graphiquesEvolution.forEach((g) => g.destroy());
+  graphiquesEvolution = [
+    dessinerCourbesOutils("evolution-detection", campagnes, etiquettes,
+      "taux_detection", "Taux de détection (%)", 100),
+    dessinerCourbesOutils("evolution-mttd", campagnes, etiquettes,
+      "mttd_secondes", "MTTD (secondes)"),
+  ];
+}
+
+function dessinerCourbesOutils(idCanvas, campagnes, etiquettes, indicateur, titre, maximum) {
+  // Une courbe par outil. Outil inactif (absent de par_outil) -> null -> trou dans la courbe
+  const series = OUTILS.map((outil, i) => ({
+    label: outil,
+    data: campagnes.map((c) => c.par_outil[outil]?.[indicateur] ?? null),
+    borderColor: COULEURS[i],
+    backgroundColor: COULEURS[i],
+  }));
+  // Courbe globale (defense complete : 1re alerte de n'importe quel outil), en pointilles
+  series.push({
+    label: "global",
+    data: campagnes.map((c) => c[indicateur]),
+    borderColor: "#4a5568",
+    backgroundColor: "#4a5568",
+    borderDash: [6, 4],
+  });
+
+  const options = {
+    plugins: { title: { display: true, text: titre } }, // legende affichee (plusieurs courbes)
+    scales: { y: { beginAtZero: true } },                 // axe a partir de 0 : pas d'exageration
+  };
+  if (maximum !== undefined) {
+    options.scales.y.max = maximum;
+  }
+  return new Chart(document.getElementById(idCanvas), {
+    type: "line",
+    data: {
+      labels: etiquettes,
+      // On ne dessine pas une courbe qui n'a aucun point
+      datasets: series.filter((s) => s.data.some((v) => v !== null)),
+    },
+    options: options,
+  });
 }
 
 

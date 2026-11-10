@@ -1,4 +1,4 @@
-"""API CyberLab-Eval (version 0.4 : choix de la campagne)."""
+"""API CyberLab-Eval (version 0.9 : choix de la campagne)."""
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
@@ -29,7 +29,7 @@ async def lifespan(app):
         print(f"ATTENTION : historique non reconstruit ({erreur})")
     yield  # <- ici, le serveur tourne et repond aux requetes
 
-app = FastAPI(title="CyberLab-Eval API", version="0.7" , lifespan=lifespan)
+app = FastAPI(title="CyberLab-Eval API", version="0.9" , lifespan=lifespan)
 
 # Le dashboard (fichiers HTML/CSS/JS) est servi par l'API a l'adresse /dashboard/
 app.mount("/dashboard", StaticFiles(directory=RACINE / "dashboard", html=True), name="dashboard")

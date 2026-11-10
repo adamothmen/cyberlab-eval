@@ -11,6 +11,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS campagnes (
     id                 INTEGER PRIMARY KEY,
     nom                TEXT    NOT NULL UNIQUE,
+    scenario           TEXT    NOT NULL,
     nb_attaques        INTEGER NOT NULL,
     nb_alertes         INTEGER NOT NULL,
     taux_detection     REAL,
@@ -46,19 +47,51 @@ def creer_tables():
     connexion.commit()               # commit : enregistre vraiment les changements
     connexion.close()
 
+def reinitialiser_base():
+    """Supprime les 2 tables puis les recree vides (la base est reconstruite a partir des JSON)."""
+    connexion = connecter()
+    # D'abord la table "enfant" (elle depend de campagnes par sa cle etrangere), puis le "parent"
+    connexion.executescript(
+        "DROP TABLE IF EXISTS indicateurs_outil;"
+        "DROP TABLE IF EXISTS campagnes;"
+    )
+    connexion.executescript(SCHEMA)  # recree les tables avec le schema ACTUEL
+    connexion.commit()
+    connexion.close()
+
 def lire_historique():
-    """Renvoie les campagnes enregistrees, de la plus ancienne a la plus recente."""
+    """Campagnes enregistrees (plus ancienne -> plus recente), avec leurs valeurs par outil actif."""
     creer_tables()  # si la base n'existe pas encore : tables vides, pas d'erreur
     connexion = connecter()
     connexion.row_factory = sqlite3.Row  # garder le nom des colonnes
-    lignes = connexion.execute(
-        "SELECT nom, nb_attaques, nb_alertes, taux_detection, mttd_secondes, "
+    campagnes = connexion.execute(
+        "SELECT id, nom, scenario, nb_attaques, nb_alertes, taux_detection, mttd_secondes, "
         "taux_faux_positifs, nb_non_detectees, date_calcul "
         "FROM campagnes ORDER BY nom"
     ).fetchall()
+    lignes_outils = connexion.execute(
+        "SELECT campagne_id, outil, taux_detection, mttd_secondes, taux_faux_positifs "
+        "FROM indicateurs_outil"
+    ).fetchall()
     connexion.close()
-    return [dict(ligne) for ligne in lignes]
 
+    # Ranger les lignes d'outils par campagne : {campagne_id: {outil: {indicateurs}}}
+    par_campagne = {}
+    for ligne in lignes_outils:
+        outils = par_campagne.setdefault(ligne["campagne_id"], {})
+        outils[ligne["outil"]] = {
+            "taux_detection": ligne["taux_detection"],
+            "mttd_secondes": ligne["mttd_secondes"],
+            "taux_faux_positifs": ligne["taux_faux_positifs"],
+        }
+
+    historique = []
+    for ligne in campagnes:
+        campagne = dict(ligne)
+        identifiant = campagne.pop("id")  # numero interne de la base : inutile pour le dashboard
+        campagne["par_outil"] = par_campagne.get(identifiant, {})  # outil absent = inactif
+        historique.append(campagne)
+    return historique
 
 if __name__ == "__main__":
     creer_tables()
