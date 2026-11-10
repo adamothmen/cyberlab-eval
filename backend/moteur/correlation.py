@@ -64,11 +64,17 @@ def charger_campagne(nom):
 
 def correspond(alerte, attaque):
     """Renvoie True si l'alerte peut etre reliee a cette attaque."""
-    # Regle 1 : memes machines (attaquant <-> cible), dans un sens ou dans l'autre
-    ips_alerte = {alerte["ip_source"], alerte["ip_destination"]}
-    ips_attaque = {attaque["ip_source"], attaque["ip_cible"]}
-    if ips_alerte != ips_attaque:
-        return False
+    # Regle 1 : memes machines
+    if alerte.get("ip_destination") is None:
+        # Outil hote (Wazuh lit le log de la cible) : seule l'IP de l'attaquant est connue (D-27)
+        if alerte["ip_source"] != attaque["ip_source"]:
+            return False
+    else:
+        # Outil reseau (Suricata, Zeek) : attaquant <-> cible, dans un sens ou dans l'autre
+        ips_alerte = {alerte["ip_source"], alerte["ip_destination"]}
+        ips_attaque = {attaque["ip_source"], attaque["ip_cible"]}
+        if ips_alerte != ips_attaque:
+            return False
 
     # Regle 2 : l'alerte arrive pendant la fenetre de temps de l'attaque
     debut = lire_heure(attaque["debut"])
