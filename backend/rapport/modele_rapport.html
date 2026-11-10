@@ -31,6 +31,9 @@
 <h1>Rapport de campagne — {{ campagne }}</h1>
 <p>Généré automatiquement par CyberLab-Eval le {{ date_generation }} (UTC).<br>
 Période des attaques : du {{ debut | heure }} au {{ fin | heure }} (UTC).</p>
+<p>Outils de défense actifs :
+  {% if ind.outils_actifs is none %}inconnus (tous considérés comme actifs){% else %}{{ actifs | join(", ") }}{% endif %}
+</p>
 
 <h2>1. Résumé</h2>
 <div class="resume">
@@ -47,9 +50,13 @@ Période des attaques : du {{ debut | heure }} au {{ fin | heure }} (UTC).</p>
   {% for outil in outils %}
   <tr>
     <td>{{ outil }}</td>
+    {% if outil in actifs %}
     <td>{{ val(ind.taux_detection.par_outil[outil], " %") }}</td>
     <td>{{ val(ind.mttd_secondes.par_outil[outil], " s") }}</td>
     <td>{{ val(ind.taux_faux_positifs.par_outil[outil], " %") }}</td>
+    {% else %}
+    <td colspan="3" class="note">inactif pendant cette campagne</td>
+    {% endif %}
   </tr>
   {% endfor %}
 </table>
@@ -107,6 +114,7 @@ Période des attaques : du {{ debut | heure }} au {{ fin | heure }} (UTC).</p>
   <li>Taux de faux positifs = alertes reliées à aucune attaque / total des alertes.</li>
   <li>« — » = valeur non calculable (aucune détection ou aucune alerte pour cet outil). Ce n'est pas la même chose que 0.</li>
   <li>Toutes les heures sont en UTC. Le MTTR n'est pas mesuré : les outils fonctionnent en détection seule, sans réponse automatique.</li>
+  <li>« inactif » = l'outil ne tournait pas pendant la campagne (fichier campagne.json). C'est différent de 0 % : un outil actif qui n'a rien détecté.</li>
 </ul>
 
 </body>

@@ -1,6 +1,7 @@
 """Rapport automatique : un rapport HTML par campagne (modele Jinja2)."""
 from datetime import datetime, timezone
 from pathlib import Path
+from backend.moteur.indicateurs import OUTILS, calculer_indicateurs, delais_detection, liste_outils_actifs
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -57,6 +58,7 @@ def preparer_rapport(nom):
         "fin": max((a["fin"] for a in donnees["attaques"]), key=lire_heure),
         "ind": indicateurs,
         "outils": OUTILS,
+        "actifs": liste_outils_actifs(donnees),
         "attaques": attaques,
         "faux_positifs": faux_positifs,
         "fenetre": FENETRE_SECONDES,

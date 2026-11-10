@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from backend.base.base_donnees import connecter, creer_tables
 from backend.moteur.correlation import charger_campagne, lister_campagnes
 from backend.moteur.indicateurs import OUTILS, calculer_indicateurs
+from backend.moteur.indicateurs import OUTILS, calculer_indicateurs, liste_outils_actifs
 
 # Donnees fictives : pas dans l'historique (decision du 08/10)
 CAMPAGNES_EXCLUES = {"test"}
@@ -37,7 +38,7 @@ def enregistrer_campagne(connexion, ind):
         campagne_id = curseur.lastrowid  # numero donne par SQLite a cette campagne
 
         # 3. Inserer une ligne par outil, reliee a la campagne par campagne_id
-        for outil in OUTILS:
+        for outil in liste_outils_actifs(ind):
             connexion.execute(
                 """INSERT INTO indicateurs_outil
                    (campagne_id, outil, taux_detection, mttd_secondes, taux_faux_positifs)
