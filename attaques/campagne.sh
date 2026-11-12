@@ -30,7 +30,14 @@ if ! pgrep -f "/opt/zeek/bin/zeek" > /dev/null; then
 fi
 OUTILS_ACTIFS+=("zeek")
 
-echo "Suricata et Zeek sont en écoute."
+
+# Wazuh est un service systeme (pas un terminal) : on verifie avec systemctl
+if ! systemctl is-active --quiet wazuh-manager; then
+    echo "ERREUR : Wazuh ne tourne pas. Lance : sudo systemctl start wazuh-manager"
+    exit 1
+fi
+OUTILS_ACTIFS+=("wazuh")
+echo "Suricata, Zeek et Wazuh sont en écoute."
 echo "Appuie sur Entrée pour commencer, ou Ctrl+C pour annuler."
 read
 
