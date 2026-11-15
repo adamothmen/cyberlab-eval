@@ -84,3 +84,13 @@ def rapport(campagne: str = CAMPAGNE_PAR_DEFAUT):
     """Rapport HTML de la campagne, affiche dans le navigateur (aucun fichier ecrit)."""
     charger_donnees(campagne)  # liste blanche : erreur 404 si la campagne n'existe pas
     return construire_html(campagne)
+
+@app.post("/reconstruire")
+def reconstruire():
+    """Reconstruit l'historique (base SQLite) a partir des JSON, sans redemarrer le serveur (D-22)."""
+    try:
+        nb = remplir_base()
+    except Exception as erreur:
+        # Le dashboard pourra afficher ce message au lieu d'une erreur 500 muette
+        raise HTTPException(status_code=500, detail=f"Reconstruction impossible : {erreur}")
+    return {"campagnes_enregistrees": nb}
